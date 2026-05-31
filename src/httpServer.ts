@@ -3,7 +3,15 @@ import express from 'express';
 import { server } from './mcp.js';
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
+
+// Security headers
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
 
 app.post('/mcp', async (req, res) => {
   const transport = new StreamableHTTPServerTransport({

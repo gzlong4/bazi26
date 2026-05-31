@@ -29,17 +29,41 @@ const CSS_CONTENT = \`${escape(cssContent)}\`;
 
 const JS_CONTENT = \`${escape(jsContent)}\`;
 
+// Security headers shared by all responses
+const securityHeaders: Record<string, string> = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+};
+
+function getCorsHeaders(request: Request): Record<string, string> {
+  const allowedEnv = (typeof globalThis !== 'undefined' && (globalThis as any).ALLOWED_ORIGINS) || '';
+  const origin = request.headers.get('Origin') || '';
+  if (allowedEnv) {
+    const allowed = allowedEnv.split(',').map((s: string) => s.trim());
+    if (origin && allowed.includes(origin)) {
+      return { 'Access-Control-Allow-Origin': origin, 'Vary': 'Origin' };
+    }
+    return {};
+  }
+  return { 'Access-Control-Allow-Origin': '*' };
+}
+
 // 处理请求
 export default {
-  async fetch(request: Request): Promise<Response> {
+  async fetch(request: Request, env?: any): Promise<Response> {
+    if (env?.ALLOWED_ORIGINS) {
+      (globalThis as any).ALLOWED_ORIGINS = env.ALLOWED_ORIGINS;
+    }
     const url = new URL(request.url);
     const path = url.pathname;
 
     // CORS headers
     const corsHeaders = {
-      'Access-Control-Allow-Origin': '*',
+      ...getCorsHeaders(request),
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
+      ...securityHeaders,
     };
 
     // 处理 CORS 预检请求
@@ -208,7 +232,7 @@ export default {
       return new Response(
         JSON.stringify({
           success: false,
-          error: error.message || '服务器内部错误',
+          error: '服务器内部错误',
         }),
         {
           status: 500,
