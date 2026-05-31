@@ -40,40 +40,28 @@ const HTML_CONTENT = `<!DOCTYPE html>
           <!-- 公历日期输入 -->
           <div id="solarInputGroup" class="date-input-group active">
             <div class="form-group">
-              <label>公历日期时间 *</label>
-              <div class="date-parts">
-                <input type="number" id="s-year"   placeholder="年份" min="1900" max="2100" class="date-part-year" />
-                <span class="date-sep">年</span>
-                <input type="number" id="s-month"  placeholder="月" min="1" max="12" class="date-part-short" />
-                <span class="date-sep">月</span>
-                <input type="number" id="s-day"    placeholder="日" min="1" max="31" class="date-part-short" />
-                <span class="date-sep">日</span>
-                <input type="number" id="s-hour"   placeholder="时" min="0" max="23" class="date-part-short" />
-                <span class="date-sep">时</span>
-                <input type="number" id="s-minute" placeholder="分" min="0" max="59" class="date-part-short" />
-                <span class="date-sep">分</span>
-              </div>
-              <div class="example-text">示例：1990 年 5 月 15 日 12 时 30 分（时分不填默认 0 时 0 分）</div>
+              <label for="solarDatetime">公历日期时间 *</label>
+              <input
+                type="datetime-local"
+                id="solarDatetime"
+                name="solarDatetime"
+                placeholder="选择公历日期和时间"
+              />
+              <div class="example-text">示例：2000年5月15日 12:00</div>
             </div>
           </div>
 
           <!-- 农历日期输入 -->
           <div id="lunarInputGroup" class="date-input-group">
             <div class="form-group">
-              <label>农历日期时间 *</label>
-              <div class="date-parts">
-                <input type="number" id="l-year"   placeholder="年份" min="1900" max="2100" class="date-part-year" />
-                <span class="date-sep">年</span>
-                <input type="number" id="l-month"  placeholder="月" min="1" max="12" class="date-part-short" />
-                <span class="date-sep">月</span>
-                <input type="number" id="l-day"    placeholder="日" min="1" max="31" class="date-part-short" />
-                <span class="date-sep">日</span>
-                <input type="number" id="l-hour"   placeholder="时" min="0" max="23" class="date-part-short" />
-                <span class="date-sep">时</span>
-                <input type="number" id="l-minute" placeholder="分" min="0" max="59" class="date-part-short" />
-                <span class="date-sep">分</span>
-              </div>
-              <div class="example-text">注意：输入农历年月日，示例：1990 年 5 月 15 日 12 时 30 分</div>
+              <label for="lunarDatetime">农历日期时间 *</label>
+              <input
+                type="datetime-local"
+                id="lunarDatetime"
+                name="lunarDatetime"
+                placeholder="选择农历日期和时间"
+              />
+              <div class="example-text">示例：农历 2000年5月15日 12:00（注意：这里输入的是农历的年月日）</div>
             </div>
           </div>
 
@@ -467,51 +455,6 @@ const CSS_CONTENT = `* {
         display: block;
       }
 
-      .date-parts {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-
-      .date-part-year {
-        width: 80px !important;
-        padding: 10px 8px !important;
-        text-align: center;
-      }
-
-      .date-part-short {
-        width: 54px !important;
-        padding: 10px 6px !important;
-        text-align: center;
-      }
-
-      .date-parts input {
-        border: 2px solid #e0e0e0;
-        border-radius: 8px;
-        font-size: 15px;
-        transition: all 0.3s;
-        -moz-appearance: textfield;
-      }
-
-      .date-parts input::-webkit-outer-spin-button,
-      .date-parts input::-webkit-inner-spin-button {
-        -webkit-appearance: none;
-        margin: 0;
-      }
-
-      .date-parts input:focus {
-        outline: none;
-        border-color: #667eea;
-        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-      }
-
-      .date-sep {
-        font-size: 15px;
-        color: #555;
-        font-weight: 500;
-      }
-
       .example-text {
         font-size: 12px;
         color: #999;
@@ -829,25 +772,22 @@ function formatToMarkdown(data) {
 
         // 根据日期类型构建请求数据
         if (dateType === 'solar') {
-          const y = document.getElementById('s-year').value;
-          const m = document.getElementById('s-month').value;
-          const d = document.getElementById('s-day').value;
-          const h = document.getElementById('s-hour').value || '0';
-          const min = document.getElementById('s-minute').value || '0';
-          if (!y || !m || !d) { showError('请填写完整的公历年、月、日'); return; }
-          const yy = y.padStart(4,'0'), mm = m.padStart(2,'0'), dd = d.padStart(2,'0');
-          const hh = h.padStart(2,'0'), mi = min.padStart(2,'0');
-          requestData.solarDatetime = \`\${yy}-\${mm}-\${dd}T\${hh}:\${mi}:00+08:00\`;
+          const solarDatetime = document.getElementById('solarDatetime').value;
+          if (!solarDatetime) {
+            showError('请选择公历日期时间');
+            return;
+          }
+          // 转换为 ISO 格式，添加时区信息（保持本地时间不变）
+          // datetime-local 的值格式为: "YYYY-MM-DDTHH:mm"
+          requestData.solarDatetime = solarDatetime + ':00+08:00';
         } else {
-          const y = document.getElementById('l-year').value;
-          const m = document.getElementById('l-month').value;
-          const d = document.getElementById('l-day').value;
-          const h = document.getElementById('l-hour').value || '0';
-          const min = document.getElementById('l-minute').value || '0';
-          if (!y || !m || !d) { showError('请填写完整的农历年、月、日'); return; }
-          const yy = y.padStart(4,'0'), mm = m.padStart(2,'0'), dd = d.padStart(2,'0');
-          const hh = h.padStart(2,'0'), mi = min.padStart(2,'0');
-          requestData.lunarDatetime = \`\${yy}-\${mm}-\${dd} \${hh}:\${mi}:00\`;
+          const lunarDatetime = document.getElementById('lunarDatetime').value;
+          if (!lunarDatetime) {
+            showError('请选择农历日期时间');
+            return;
+          }
+          // 农历时间格式转换：从 "YYYY-MM-DDTHH:mm" 转为 "YYYY-MM-DD HH:mm:ss"
+          requestData.lunarDatetime = lunarDatetime.replace('T', ' ') + ':00';
         }
 
         // 显示加载状态
@@ -1008,27 +948,53 @@ function formatToMarkdown(data) {
         document.querySelector('input[name="outputFormat"][value="json"]').checked = true;
       }
 
-      // 页面加载时预填当前年月日时分（公历）
+      // 页面加载时设置当前日期时间
       window.addEventListener('DOMContentLoaded', () => {
         const now = new Date();
-        document.getElementById('s-year').value   = now.getFullYear();
-        document.getElementById('s-month').value  = now.getMonth() + 1;
-        document.getElementById('s-day').value    = now.getDate();
-        document.getElementById('s-hour').value   = now.getHours();
-        document.getElementById('s-minute').value = now.getMinutes();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const hour = String(now.getHours()).padStart(2, '0');
+        const minute = String(now.getMinutes()).padStart(2, '0');
+
+        document.getElementById('solarDatetime').value = \`\${year}-\${month}-\${day}T\${hour}:\${minute}\`;
       });`;
+
+// Security headers shared by all responses
+const securityHeaders: Record<string, string> = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+};
+
+function getCorsHeaders(request: Request): Record<string, string> {
+  const allowedEnv = (typeof globalThis !== 'undefined' && (globalThis as any).ALLOWED_ORIGINS) || '';
+  const origin = request.headers.get('Origin') || '';
+  if (allowedEnv) {
+    const allowed = allowedEnv.split(',').map((s: string) => s.trim());
+    if (origin && allowed.includes(origin)) {
+      return { 'Access-Control-Allow-Origin': origin, 'Vary': 'Origin' };
+    }
+    return {};
+  }
+  return { 'Access-Control-Allow-Origin': '*' };
+}
 
 // 处理请求
 export default {
-  async fetch(request: Request): Promise<Response> {
+  async fetch(request: Request, env?: any): Promise<Response> {
+    if (env?.ALLOWED_ORIGINS) {
+      (globalThis as any).ALLOWED_ORIGINS = env.ALLOWED_ORIGINS;
+    }
     const url = new URL(request.url);
     const path = url.pathname;
 
     // CORS headers
     const corsHeaders = {
-      'Access-Control-Allow-Origin': '*',
+      ...getCorsHeaders(request),
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
+      ...securityHeaders,
     };
 
     // 处理 CORS 预检请求
@@ -1197,7 +1163,7 @@ export default {
       return new Response(
         JSON.stringify({
           success: false,
-          error: error.message || '服务器内部错误',
+          error: '服务器内部错误',
         }),
         {
           status: 500,
